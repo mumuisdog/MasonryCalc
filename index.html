@@ -272,9 +272,9 @@
     </div>
     <div class="formula-info">
         • 磁磚：32400 ÷ (長 × 寬) = 每坪片數<br>
-        • 砂子：1.8 × 1.8 × 厚度(m) × 50 包 (25kg/包)<br>
+        • 砂子：3.3058 × 厚度(m) × 50 包 (25kg/包)<br>
         • 地板打底配比：1 水泥 (40kg) : 8 砂 (200kg)<br>
-		• 粗胚打底配比：1 水泥 (40kg) : 6 砂 (150kg)<br>
+        • 粗胚打底配比：1 水泥 (40kg) : 6 砂 (150kg)<br>
         • 砌磚：1m² = 80塊磚 + 0.25包水泥 + 1.25包砂
     </div>
 </div>
@@ -340,8 +340,8 @@
                 </div>
 
                 <div class="btn-group">
-                    <button class="btn" onclick="importArea('A')">帶入工程 A</button>
-                    <button class="btn" onclick="importArea('B')">帶入工程 B</button>
+                    <button class="btn" id="importBtnA" onclick="importArea('A')">帶入工程 A</button>
+                    <button class="btn" id="importBtnB" onclick="importArea('B')">帶入工程 B</button>
                 </div>
             </div>
         </div>
@@ -440,6 +440,8 @@
         document.getElementById('pingSummarySection').style.display = mode === 'tile' ? 'none' : 'block';
         
         document.getElementById('splitPingDetails').style.display = mode === 'wall' ? 'block' : 'none';
+        document.getElementById('importBtnA').innerText = mode === 'wall' ? '牆面 → 工程 A' : '帶入工程 A';
+        document.getElementById('importBtnB').innerText = mode === 'wall' ? '地面 → 工程 B' : '帶入工程 B';
         
         calculatePing();
     }
@@ -456,6 +458,8 @@
     }
 
     function calculatePing() {
+        // 磁磚分頁不重算坪數，避免把已算好的坪數清成 0
+        if (currentMode === 'tile') return;
         let ping = 0;
         if (currentMode === 'floor') {
             const L = (parseFloat(document.getElementById('floorL').value) || 0) / 100;
@@ -478,8 +482,12 @@
             ping = floorPing + wallPing;
             document.getElementById('pingTypeLabel').innerText = '浴廁 (牆面 + 地面) 合計坪數';
             
-            document.getElementById('floorPingVal').innerText = Math.max(0, floorPing).toFixed(2);
-            document.getElementById('wallPingVal').innerText = Math.max(0, wallPing).toFixed(2);
+            const floorPingStr = Math.max(0, floorPing).toFixed(2);
+            const wallPingStr = Math.max(0, wallPing).toFixed(2);
+            document.getElementById('floorPingVal').innerText = floorPingStr;
+            document.getElementById('wallPingVal').innerText = wallPingStr;
+            document.getElementById('floorPingVal').dataset.value = floorPingStr;
+            document.getElementById('wallPingVal').dataset.value = wallPingStr;
         }
         
         const finalPing = Math.max(0, ping).toFixed(2);
@@ -490,7 +498,21 @@
     }
 
     function importArea(section) {
-        document.getElementById('area' + section).value = document.getElementById('pingResult').dataset.value || 0;
+        let val;
+        if (currentMode === 'wall') {
+            // 浴廁模式：A 帶牆面（粗胚 1:6）、B 帶地面（地板打底 1:8）
+            if (section === 'A') {
+                val = document.getElementById('wallPingVal').dataset.value;
+                document.getElementById('typeA').value = 'plaster';
+            } else {
+                val = document.getElementById('floorPingVal').dataset.value;
+                document.getElementById('typeB').value = 'floor_plaster';
+            }
+            toggleType(section);
+        } else {
+            val = document.getElementById('pingResult').dataset.value;
+        }
+        document.getElementById('area' + section).value = val || 0;
         calculateMaterials();
     }
 
@@ -519,10 +541,10 @@
                 c = m2 * 0.5; 
                 s = m2 * 0.05 * 50;
             } else if (type === 'floor_plaster') {
-                s = area * (1.8 * 1.8 * (thick / 100) * 50);
+                s = area * (3.3058 * (thick / 100) * 50);
                 c = s / 8;
             } else {
-                s = area * (1.8 * 1.8 * (thick / 100) * 50);
+                s = area * (3.3058 * (thick / 100) * 50);
                 c = s / 6;
             }
             return { b, s, c };
